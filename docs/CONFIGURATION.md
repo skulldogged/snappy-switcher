@@ -110,6 +110,7 @@ flowchart LR
 | `show_workspace_badge` | `true`, `false` | `true` | Show workspace indicator badge on each card |
 | `follow_monitor` | `true`, `false` | `false` | Panel follows the focused monitor |
 | `sticky_mode` | `true`, `false` | `false` | When true, opening the switcher retains focus on the currently active window instead of immediately jumping to the previous window. |
+| `show_previews` | `true`, `false` | `false` | Replace icons with asynchronous Hyprland window snapshots. Icons remain the fallback while loading or when capture is unavailable. |
 
 ### Mode Comparison
 
@@ -121,6 +122,7 @@ flowchart LR
 ```ini
 [general]
 mode = context  # Enable intelligent grouping
+show_previews = true  # Show actual window contents
 ```
 
 ### Workspace Badge

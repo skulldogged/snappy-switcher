@@ -29,6 +29,7 @@
 | Feature | Description |
 |---------|-------------|
 | **Context Grouping** | Tiled windows sharing the same workspace + app class are collapsed into a single card with a count badge. Floating windows are never grouped. |
+| **Window Previews** | Optional real window snapshots through Hyprland's toplevel-export protocol, with asynchronous loading and app-icon fallbacks. |
 | **Dynamic Pango UI** | Cairo/Pango rendering pipeline with automatic grid scaling, HiDPI support, SVG/PNG icon resolution, and configurable workspace badges. |
 | **Silent & Linear Routing** | `--silent` performs an instant MRU switch without ever creating a Wayland surface. `--linear` bypasses MRU for deterministic workspace/address cycling. Combinable. |
 | **Dual-Track Dismiss** | Dismiss-on-release supports both XKB modifier masks (`alt`, `super`, `ctrl`, `shift`) and raw keycode tracking (`space`, `1`, `Return`, etc.). |
@@ -133,6 +134,7 @@ environment.systemPackages = [
 | Package | Purpose |
 |---------|---------|
 | `wayland` | Core protocol |
+| `hyprland-protocols` | Window capture protocol definitions |
 | `cairo` | 2D rendering |
 | `pango` | Text layout |
 | `json-c` | IPC parsing |
@@ -199,6 +201,18 @@ bindd = SUPER, Tab, Snappy Switcher Workspace Next, exec, snappy-switcher next -
 ### 3. Done
 
 Press your configured bind to see it in action.
+
+To replace icons with real window snapshots, enable previews and give the cards
+enough room to display them:
+
+```ini
+[general]
+show_previews = true
+
+[layout]
+card_width = 300
+card_height = 190
+```
 
 ---
 

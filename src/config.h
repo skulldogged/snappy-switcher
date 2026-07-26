@@ -60,6 +60,7 @@ typedef struct {
   ViewMode mode;
   bool sticky_mode;
   bool ignore_pinned; /* Exclude pinned (always-on-top, all-workspace) windows, e.g. PiP */
+  bool show_previews; /* Capture live window thumbnails on Hyprland */
 
 } Config;
 

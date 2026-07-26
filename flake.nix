@@ -27,6 +27,7 @@
           buildInputs = with pkgs; [
             wayland
             wayland-protocols
+            hyprland-protocols
             cairo
             pango
             json_c

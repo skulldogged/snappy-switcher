@@ -4,6 +4,7 @@
 #include "render.h"
 #include "config.h"
 #include "icons.h"
+#include "previews.h"
 #include <cairo/cairo.h>
 #include <ctype.h>
 #include <fcntl.h>
@@ -158,6 +159,45 @@ static void draw_icon(cairo_t *cr, const char *cls, double cx, double cy) {
   }
 
   cairo_restore(cr);
+}
+
+static bool draw_preview(cairo_t *cr, WindowInfo *win, double x, double y,
+                         double width, double height, double radius) {
+  bool y_invert = false;
+  cairo_surface_t *preview =
+      previews_get_surface(win->address, &y_invert);
+  if (!preview)
+    return false;
+
+  int source_width = cairo_image_surface_get_width(preview);
+  int source_height = cairo_image_surface_get_height(preview);
+  if (source_width <= 0 || source_height <= 0)
+    return false;
+
+  double scale_x = width / source_width;
+  double scale_y = height / source_height;
+  double scale = scale_x < scale_y ? scale_x : scale_y;
+  double drawn_width = source_width * scale;
+  double drawn_height = source_height * scale;
+  double dest_x = x + (width - drawn_width) / 2.0;
+  double dest_y = y + (height - drawn_height) / 2.0;
+
+  cairo_save(cr);
+  draw_rounded_rect(cr, x, y, width, height, radius);
+  cairo_clip(cr);
+
+  /* Letterboxing keeps the complete window visible for unusually shaped
+   * floating windows instead of silently cropping their contents. */
+  cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.28);
+  cairo_paint(cr);
+
+  cairo_translate(cr, dest_x, y_invert ? dest_y + drawn_height : dest_y);
+  cairo_scale(cr, scale, y_invert ? -scale : scale);
+  cairo_set_source_surface(cr, preview, 0, 0);
+  cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_BILINEAR);
+  cairo_paint(cr);
+  cairo_restore(cr);
+  return true;
 }
 
 /* --- Workspace Tag Formatting --- */
@@ -382,9 +422,20 @@ static void draw_card(cairo_t *cr, WindowInfo *win, double x, double y,
   pango_cairo_show_layout(cr, title);
   g_object_unref(title);
 
-  /* Icon */
-  draw_icon(cr, win->class_name, x + w / 2.0,
-            y + 10 + 20 + 10 + (cfg ? cfg->icon_size / 2.0 : 32));
+  /* Window preview, with the existing icon as the asynchronous/unsupported
+   * fallback. */
+  double content_x = x + 10;
+  double content_y = y + 34;
+  double content_w = w - 20;
+  double content_h = h - 44;
+  bool drew_preview =
+      cfg && cfg->show_previews &&
+      draw_preview(cr, win, content_x, content_y, content_w, content_h,
+                   cfg->icon_radius);
+  if (!drew_preview) {
+    draw_icon(cr, win->class_name, x + w / 2.0,
+              content_y + content_h / 2.0);
+  }
 
   /* Badge (Count) — dynamically sized rounded square */
   if (win->group_count > 1) {

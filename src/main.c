@@ -5,8 +5,10 @@
 #include "config.h"
 #include "icons.h"
 #include "input.h"
+#include "previews.h"
 #include "render.h"
 #include "socket.h"
+#include "hyprland-toplevel-export-v1-client-protocol.h"
 #include "wlr-layer-shell-unstable-v1-client-protocol.h"
 #include "wlr_backend.h"
 #include "xdg-shell-client-protocol.h"
@@ -45,6 +47,7 @@ struct wl_surface *surface = NULL;
 struct zwlr_layer_surface_v1 *layer_surface = NULL;
 struct wl_output *output = NULL;
 struct wl_seat *seat = NULL;
+struct hyprland_toplevel_export_manager_v1 *toplevel_export_manager = NULL;
 
 int output_scale = 1;
 struct wl_keyboard *keyboard = NULL;
@@ -190,6 +193,11 @@ static void registry_global(void *data, struct wl_registry *registry,
   else if (strcmp(interface, zwlr_layer_shell_v1_interface.name) == 0)
     layer_shell =
         wl_registry_bind(registry, name, &zwlr_layer_shell_v1_interface, 1);
+  else if (strcmp(interface,
+                  hyprland_toplevel_export_manager_v1_interface.name) == 0)
+    toplevel_export_manager = wl_registry_bind(
+        registry, name, &hyprland_toplevel_export_manager_v1_interface,
+        version < 2 ? version : 2);
   else if (strcmp(interface, wl_seat_interface.name) == 0) {
     seat = wl_registry_bind(registry, name, &wl_seat_interface, 4);
     wl_seat_add_listener(seat, &seat_listener, state);
@@ -276,6 +284,7 @@ static void hide_switcher(void) {
 
   /* Reset workspace filter so it doesn't leak into the next session */
   app_state.filter_workspace = false;
+  previews_clear();
 
   if (config && config->follow_monitor) {
     destroy_panel();
@@ -320,6 +329,14 @@ static void show_switcher(bool is_linear) {
   if (backend->get_windows(&app_state, config, is_linear) < 0) {
     LOG("Failed to update window list");
     return;
+  }
+
+  if (config && config->show_previews) {
+    if (previews_available())
+      previews_capture_windows(&app_state);
+    else
+      LOG("Window previews requested, but Hyprland's toplevel export protocol "
+          "is unavailable; using icons");
   }
 
   if (is_linear) {
@@ -747,6 +764,9 @@ static int run_daemon(const char *config_path) {
     app_state_free(&app_state);
     return 1;
   }
+  previews_init(toplevel_export_manager, shm, &app_state);
+  if (config && config->show_previews && previews_available())
+    LOG("Window previews enabled");
 
   /* 5. Surface Setup */
   surface = wl_compositor_create_surface(compositor);
@@ -921,6 +941,7 @@ static int run_daemon(const char *config_path) {
   cleanup_server(socket_fd);
   input_cleanup();
   icons_cleanup();
+  previews_cleanup();
   render_cleanup_buffers();
   app_state_free(&app_state);
   free_config(config);
@@ -940,6 +961,8 @@ static int run_daemon(const char *config_path) {
     wl_output_destroy(output);
   if (seat)
     wl_seat_destroy(seat);
+  if (toplevel_export_manager)
+    hyprland_toplevel_export_manager_v1_destroy(toplevel_export_manager);
   if (registry)
     wl_registry_destroy(registry);
   if (display)

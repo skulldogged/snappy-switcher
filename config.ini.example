@@ -40,6 +40,10 @@ sticky_mode = false
 # false = list pinned windows like any other window (default)
 ignore_pinned = false
 
+# Replace app icons with actual Hyprland window snapshots when available.
+# Icons remain as the fallback while captures are loading or unsupported.
+show_previews = false
+
 # ┌───────────────────────────────────────────────────────────────────────────┐
 # │                              THEME SETTINGS                               │
 # └───────────────────────────────────────────────────────────────────────────┘
